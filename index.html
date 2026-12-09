@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>mission</title>
+  <!-- Подключение к Telegram: даёт window.Telegram.WebApp (официальный скрипт) -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root{
+      --bg:#000000;
+      --text:#ffffff;
+      --muted:#888888;
+      --card-border:#666666;
+      --accent:#00b4ff;
+      --radius:10px;
+      --gap:12px;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    html,body{height:100%;}
+    body{
+      margin:0;
+      background:var(--bg);
+      color:var(--text);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      display:flex;
+      flex-direction:column;
+      min-height:100vh;
+    }
+    .topbar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:14px 16px;
+      border-bottom:1px solid rgba(255,255,255,0.03);
+    }
+    .top-left, .top-right{display:flex;gap:10px;align-items:center}
+    .logo{font-weight:700;letter-spacing:0.6px}
+    .icon-btn{
+      width:36px;height:36px;border-radius:8px;border:1px solid var(--card-border);
+      display:inline-flex;align-items:center;justify-content:center;cursor:pointer;background:transparent;color:var(--text);
+      font-size:18px;line-height:1;padding:0
+    }
+    .icon-btn.small{width:30px;height:30px;font-size:20px}
+    .icon-btn:active{transform:translateY(1px)}
+    main{flex:1;padding:18px;overflow:auto}
+    .board{display:flex;flex-direction:column;gap:12px;max-width:900px;margin:0 auto}
+    .card{
+      border:1px solid var(--card-border);
+      padding:12px;border-radius:10px;background:transparent;display:flex;flex-direction:column;gap:8px;
+    }
+    .card-header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .title{font-size:16px;font-weight:600;cursor:pointer}
+    .meta{font-size:13px;color:var(--muted)}
+    .controls{display:flex;gap:8px;align-items:center}
+    button.small{padding:6px 10px;border-radius:8px;border:1px solid var(--card-border);background:transparent;color:var(--text);cursor:pointer}
+    button.small:active{transform:translateY(1px)}
+    .expanded{padding-top:6px;border-top:1px dashed rgba(255,255,255,0.03)}
+    .reward{font-size:14px}
+    .media-row{display:flex;gap:8px;flex-wrap:wrap}
+    .thumb{width:80px;height:80px;object-fit:cover;border-radius:6px;border:1px solid var(--card-border)}
+    .muted{color:var(--muted);font-size:13px}
+    .center{display:flex;justify-content:center;align-items:center}
+    .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center}
+    .modal{background:#0b0b0b;border:1px solid var(--card-border);padding:16px;border-radius:12px;min-width:320px;max-width:420px}
+    label{display:block;font-size:13px;margin-bottom:6px}
+    input[type="text"], textarea, input[type="number"]{width:100%;padding:8px;border-radius:8px;border:1px solid var(--card-border);background:transparent;color:var(--text);box-sizing:border-box}
+    textarea{min-height:70px}
+    .row{display:flex;gap:8px}
+    .muted-note{font-size:12px;color:var(--muted);margin-top:8px}
+    footer{padding:8px 16px;border-top:1px solid rgba(255,255,255,0.03);font-size:13px;color:var(--muted);text-align:center}
+    /* small screens */
+    @media (max-width:520px){
+      .card{padding:10px}
+      .title{font-size:15px}
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="top-left">
+      <button id="btn-uncompleted" title="Невыполненные" class="icon-btn">−</button>
+    </div>
+    <div class="logo">mission</div>
+    <div class="top-right">
+      <button id="btn-completed" title="Выполненные" class="icon-btn">✓</button>
+      <button id="btn-add" title="Добавить миссию" class="icon-btn small">＋</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="board" id="board">
+      <!-- миссии будут вставляться сюда -->
+    </div>
+  </main>
+
+  <div id="addModal" class="modal-backdrop" style="display:none">
+    <div class="modal" role="dialog" aria-modal="true">
+      <h3 style="margin:0 0 8px 0">Добавить миссию</h3>
+      <label>МИССИЯ
+        <input id="m-title" type="text" placeholder="напиши задачу" />
+      </label>
+      <label>Награда 
+        <input id="m-reward" type="text" placeholder="что ты получишь выполнив задачу" />
+      </label>
+      <div style="display:flex;gap:8px">
+        <label style="flex:1">Часы
+          <input id="m-hours" type="number" min="0" value="0" />
+        </label>
+        <label style="flex:1">Минуты
+          <input id="m-mins" type="number" min="0" max="59" value="0" />
+        </label>
+      </div>
+      <div class="muted-note">напишите сколько времени требует задача</div>
+      <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end">
+        <button id="cancelAdd" class="small">Отмена</button>
+        <button id="confirmAdd" class="small">Добавить</button>
+      </div>
+    </div>
+  </div>
+
+
+
+  <script>
+    // Простая реализация "игровых заметок" с хранением в localStorage
+    const STORAGE_KEY = 'game_notes_tasks_v1';
+    let tasks = [];
+    let showCompleted = false; // false = показываем невыполненные
+    let tickInterval = null;
+
+    // --- утилиты ---
+    function uid(){return Date.now().toString(36) + Math.random().toString(36).slice(2,8)}
+    function millisToStr(ms){
+      if(ms<=0) return '00:00:00';
+      const s = Math.floor(ms/1000);
+      const hh = Math.floor(s/3600); const mm = Math.floor((s%3600)/60); const ss = s%60;
+      return [hh,mm,ss].map(n=>String(n).padStart(2,'0')).join(':');
+    }
+
+    // ================== Telegram и хранилища ==================
+    // Текст миссий  → CloudStorage (облако Telegram-аккаунта, доступно с любого устройства).
+    // Фото-отчёты   → DeviceStorage (память устройства в Telegram, до 5 МБ).
+    // Вне Telegram (или в старых версиях Telegram) → обычный localStorage браузера.
+    // localStorage — ещё и быстрая резервная копия, чтобы список появлялся сразу.
+    const TG = window.Telegram && window.Telegram.WebApp;
+    const inTelegram = !!(TG && TG.initData);
+    const hasCloud = inTelegram && TG.isVersionAtLeast && TG.isVersionAtLeast('6.9');
+    const hasDevice = inTelegram && TG.isVersionAtLeast && TG.isVersionAtLeast('9.0');
+    const CHUNK = 4000;           // лимит значения в CloudStorage — 4096 символов
+    const CLOUD_COUNT = 'tasks_n';  // сколько кусков занимает список миссий
+    const photoCache = {};        // id фото → dataUrl
+
+    if(TG){
+      TG.ready();
+      TG.expand();
+      try{ TG.setHeaderColor('#000000'); TG.setBackgroundColor('#000000'); }catch(e){}
+    }
+
+    // Окна «ОК/Отмена» и сообщения: в Telegram — родные, в браузере — обычные.
+    function askConfirm(text, cb){
+      if(inTelegram && TG.showConfirm) TG.showConfirm(text, ok => cb(!!ok));
+      else cb(confirm(text));
+    }
+    function showMsg(text){
+      if(inTelegram && TG.showAlert) TG.showAlert(text); else alert(text);
+    }
+
+    function cloudCall(method, ...args){
+      return new Promise((resolve, reject)=>{
+        TG.CloudStorage[method](...args, (err, res)=> err ? reject(err) : resolve(res));
+      });
+    }
+    function deviceCall(method, ...args){
+      return new Promise((resolve, reject)=>{
+        TG.DeviceStorage[method](...args, (err, res)=> err ? reject(err) : resolve(res));
+      });
+    }
+
+    // То, что уходит в облако: без картинок и без «раскрыта ли карточка».
+    function tasksForCloud(){
+      return tasks.map(t => ({...t, _expanded: undefined,
+        media: (t.media||[]).map(m => ({id:m.id, name:m.name}))}));
+    }
+
+    let cloudTimer = null;
+    let cloudReady = false;       // пока не прочитали облако — в него не пишем, чтобы не затереть
+    async function saveCloud(){
+      const json = JSON.stringify(tasksForCloud());
+      const parts = [];
+      for(let i=0; i<json.length; i+=CHUNK) parts.push(json.slice(i, i+CHUNK));
+      const oldCount = Number(await cloudCall('getItem', CLOUD_COUNT).catch(()=>0)) || 0;
+      for(let i=0; i<parts.length; i++) await cloudCall('setItem', 'tasks_'+i, parts[i]);
+      await cloudCall('setItem', CLOUD_COUNT, String(parts.length));
+      const extra = [];
+      for(let i=parts.length; i<oldCount; i++) extra.push('tasks_'+i);
+      if(extra.length) await cloudCall('removeItems', extra).catch(()=>{});
+    }
+    async function loadCloud(){
+      const n = Number(await cloudCall('getItem', CLOUD_COUNT)) || 0;
+      if(!n) return null;  // в облаке пусто
+      const keys = Array.from({length:n}, (_, i) => 'tasks_'+i);
+      const vals = await cloudCall('getItems', keys);
+      return JSON.parse(keys.map(k => vals[k] || '').join(''));
+    }
+
+    // Фото: по одному ключу на снимок
+    async function photoSet(id, dataUrl){
+      photoCache[id] = dataUrl;
+      if(hasDevice) await deviceCall('setItem', 'ph_'+id, dataUrl);
+      else localStorage.setItem('ph_'+id, dataUrl);
+    }
+    async function photoGet(id){
+      if(hasDevice) return await deviceCall('getItem', 'ph_'+id).catch(()=>null);
+      return localStorage.getItem('ph_'+id);
+    }
+    function photoRemove(id){
+      delete photoCache[id];
+      if(hasDevice) TG.DeviceStorage.removeItem('ph_'+id);
+      else localStorage.removeItem('ph_'+id);
+    }
+
+    // --- сохранение/загрузка ---
+    function save(){
+      try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(tasksForCloud())); }catch(e){}
+      if(hasCloud && cloudReady){  // в облако — с задержкой, чтобы не слать запрос на каждый клик
+        clearTimeout(cloudTimer);
+        cloudTimer = setTimeout(()=> saveCloud().catch(err => console.warn('cloud save', err)), 600);
+      }
+    }
+    function load(){
+      try{tasks = JSON.parse(localStorage.getItem(STORAGE_KEY))||[]}catch(e){tasks=[]}
+    }
+    async function loadAll(){
+      load(); render();                      // сразу показываем локальную копию
+      if(hasCloud){
+        try{
+          const cloud = await loadCloud();
+          cloudReady = true;
+          if(cloud) tasks = cloud;           // облако главнее (вдруг заходил с другого телефона)
+          else if(tasks.length) save();      // облако пустое — отправляем туда то, что есть
+        }catch(e){ console.warn('cloud load', e); }
+      }
+      for(const t of tasks){                 // подгружаем фото
+        for(const m of (t.media||[])){
+          if(m.dataUrl){ await photoSet(m.id, m.dataUrl).catch(()=>{}); delete m.dataUrl; }  // старый формат
+          else if(!photoCache[m.id]){ const d = await photoGet(m.id); if(d) photoCache[m.id] = d; }
+        }
+      }
+      try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(tasksForCloud())); }catch(e){}
+      render();
+    }
+
+    // --- рендер ---
+    function render(){
+      const board = document.getElementById('board');
+      board.innerHTML = '';
+      const list = tasks.filter(t=>!!t.completed === !!showCompleted);
+      if(list.length===0){
+        const empty = document.createElement('div');
+        empty.className='muted center';
+        empty.style.padding='30px';
+        empty.textContent = showCompleted ? 'Здесь пока нет завершённых миссий.' : ' НЕТ ЗАДАЧ';
+        board.appendChild(empty);
+        return;
+      }
+
+      list.forEach(task => {
+        const card = document.createElement('div');
+        card.className='card';
+        card.dataset.id = task.id;
+
+        const header = document.createElement('div'); header.className='card-header';
+        const title = document.createElement('div'); title.className='title'; title.textContent = task.title || 'Без названия';
+        title.style.userSelect='none';
+        title.onclick = ()=>{ task._expanded = !task._expanded; save(); render(); };
+
+        const controls = document.createElement('div'); controls.className='controls';
+
+        // If not completed show Start/countdown
+        if(!task.completed){
+          if(task.startTime){
+            const rem = task.duration - (Date.now()-task.startTime);
+            const timer = document.createElement('div'); timer.className='meta'; timer.textContent = millisToStr(rem);
+            controls.appendChild(timer);
+          } else {
+            const startBtn = document.createElement('button'); startBtn.className='small'; startBtn.textContent='Начать';
+            startBtn.onclick = ()=>{ task.startTime = Date.now(); save(); render(); };
+            controls.appendChild(startBtn);
+          }
+        } else {
+          const done = document.createElement('div'); done.className='meta'; done.textContent = 'Завершено';
+          controls.appendChild(done);
+        }
+
+        header.appendChild(title);
+        header.appendChild(controls);
+        card.appendChild(header);
+
+        // expanded area (reward, media, actions)
+        if(task._expanded){
+          const exp = document.createElement('div'); exp.className='expanded';
+          const rew = document.createElement('div'); rew.className='reward'; rew.textContent = task.reward ? ('Награда: ' + task.reward) : 'Награда не указана';
+          exp.appendChild(rew);
+
+          // media row and add media button
+          const mediaRow = document.createElement('div'); mediaRow.className='media-row';
+          if(Array.isArray(task.media)){
+            task.media.forEach(m=>{
+              const src = photoCache[m.id] || m.dataUrl;
+              if(!src) return;  // фото хранится на другом устройстве
+              const img = document.createElement('img'); img.className='thumb'; img.src = src; img.title = m.name || '';
+              mediaRow.appendChild(img);
+            });
+          }
+          exp.appendChild(mediaRow);
+
+          const addMediaLabel = document.createElement('label'); addMediaLabel.style.marginTop='8px';
+          const addMediaInput = document.createElement('input'); addMediaInput.type='file'; addMediaInput.accept='image/*';
+          addMediaInput.style.display='none';
+          addMediaLabel.appendChild(document.createTextNode('ФОТО ОТЧЁТ'));
+          addMediaLabel.className='small';
+          addMediaLabel.style.display='inline-block';
+          addMediaLabel.style.cursor='pointer';
+          addMediaLabel.style.border='1px solid var(--card-border)';
+          addMediaLabel.style.padding='6px 8px';
+          addMediaLabel.style.borderRadius='8px';
+
+          addMediaLabel.onclick = ()=> addMediaInput.click();
+          addMediaInput.onchange = async (e)=>{
+            const file = e.target.files[0];
+            if(!file) return;
+            try{
+              const durl = await resizeImage(file, 1024);
+              const id = uid();
+              await photoSet(id, durl);
+              task.media = task.media||[];
+              task.media.push({id, name:file.name});
+              save(); render();
+            }catch(err){showMsg('Не удалось добавить фото: '+((err && err.message) || err))}
+          }
+          exp.appendChild(addMediaLabel);
+          exp.appendChild(addMediaInput);
+
+          // if running show "ЗАВЕРШИТЬ" when time ended
+          if(task.startTime){
+            const rem = task.duration - (Date.now()-task.startTime);
+            if(rem<=0 && !task.completed){
+              const finish = document.createElement('div'); finish.style.marginTop='8px';
+              const finishBtn = document.createElement('button'); finishBtn.className='small'; finishBtn.textContent='ЗАВЕРШИТЬ';
+              finishBtn.onclick = ()=>{ task.completed = true; task.startTime = null; save(); render(); };
+              finish.appendChild(finishBtn);
+              exp.appendChild(finish);
+            }
+          }
+
+          // allow deleting or marking complete manually
+          const extra = document.createElement('div'); extra.style.marginTop='8px'; extra.style.display='flex'; extra.style.gap='8px';
+          const del = document.createElement('button'); del.className='small'; del.textContent='Удалить'; del.onclick=()=>{ askConfirm('Удалить миссию?', ok=>{ if(!ok) return; (task.media||[]).forEach(m=>photoRemove(m.id)); tasks = tasks.filter(t=>t.id!==task.id); save(); render(); }); };
+          extra.appendChild(del);
+          if(!task.completed){
+            const mark = document.createElement('button'); mark.className='small'; mark.textContent='Отметить выполненной'; mark.onclick=()=>{ task.completed=true; task.startTime=null; save(); render(); };
+            extra.appendChild(mark);
+          }
+          exp.appendChild(extra);
+
+          card.appendChild(exp);
+        }
+
+        board.appendChild(card);
+      });
+    }
+
+    // --- image resize to keep localStorage reasonable ---
+    function resizeImage(file, maxWidth){
+      return new Promise((resolve, reject)=>{
+        const img = new Image();
+        const reader = new FileReader();
+        reader.onload = (e)=>{ img.src = e.target.result; };
+        reader.onerror = reject;
+        img.onload = ()=>{
+          const ratio = img.width / img.height;
+          const width = Math.min(maxWidth, img.width);
+          const height = Math.round(width / ratio);
+          const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img,0,0,width,height);
+          // quality 0.75 to reduce size
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+          resolve(dataUrl);
+        };
+        img.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // --- add new task ---
+    function openAdd(){ document.getElementById('addModal').style.display='flex'; }
+    function closeAdd(){ document.getElementById('addModal').style.display='none'; document.getElementById('m-title').value=''; document.getElementById('m-reward').value=''; document.getElementById('m-hours').value='0'; document.getElementById('m-mins').value='0'; }
+    function addTaskFromForm(){
+      const title = document.getElementById('m-title').value.trim();
+      const reward = document.getElementById('m-reward').value.trim();
+      const hours = Math.max(0, Number(document.getElementById('m-hours').value)||0);
+      const mins = Math.max(0, Number(document.getElementById('m-mins').value)||0);
+      const duration = (hours*60 + mins)*60*1000;
+      if(!title){ showMsg('Введите название миссии'); return; }
+      const add = ()=>{
+        const t = { id:uid(), title, reward, duration, startTime:null, completed:false, media:[] };
+        tasks.unshift(t);
+        save(); closeAdd(); render();
+      };
+      if(duration<=0){
+        askConfirm('Вы задали время 0. Миссия будет возможна для начала без обратного отсчёта. Продолжить?', ok=>{ if(ok) add(); });
+        return;
+      }
+      add();
+    }
+
+    // --- top bar actions ---
+    document.getElementById('btn-add').onclick = openAdd;
+    document.getElementById('cancelAdd').onclick = closeAdd;
+    document.getElementById('confirmAdd').onclick = addTaskFromForm;
+    document.getElementById('btn-uncompleted').onclick = ()=>{ showCompleted=false; render(); };
+    document.getElementById('btn-completed').onclick = ()=>{ showCompleted=true; render(); };
+
+    // --- live tick to update timers ---
+    function startTicker(){ if(tickInterval) clearInterval(tickInterval); tickInterval = setInterval(()=>{ // only update timing text
+        // fast path: if no running tasks, skip
+        const running = tasks.some(t=>t.startTime && !t.completed);
+        if(running) render();
+      }, 1000);
+    }
+
+    // initial load
+    loadAll(); startTicker();
+
+    // expose for debug in console
+    window._gameNotes = { tasks, save, load, render };
+  </script>
+</body>
+</html>
