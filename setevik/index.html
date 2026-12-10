@@ -4,78 +4,139 @@
 <title>SETEVIK</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
+:root{--rack:#d5dce3;--plate:#26323f;--ink:#18222d;--soft:#4d5b69;--label:#f6f8fa;--blue:#1559c7;--red:#b3261e;
+ --din:"Bahnschrift","DIN Alternate","Roboto Condensed","Avenir Next Condensed",Roboto,system-ui,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:#0f1419;color:#e8edf2;font:16px/1.4 system-ui,"Segoe UI",Roboto,sans-serif;padding-bottom:84px}
-main{max-width:560px;margin:0 auto;padding:16px}
-h1{font-size:22px;margin:0}.muted{color:#93a1af;font-size:14px}
-.card{background:#19212a;border-radius:14px;padding:14px;margin-top:12px}
-.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
-.mono{font-family:ui-monospace,Consolas,monospace;font-size:14px;color:#b9c6d3}
-.tag{font-size:13px;white-space:nowrap}.ok{color:#4cd08a}.bad{color:#ff7b72}.slow{color:#f2b84b}
-.bar{height:8px;border-radius:4px;background:#2a3541;margin-top:8px;overflow:hidden}
-.bar i{display:block;height:100%;background:#3aa0ff}
-.acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
-button{flex:1;min-height:44px;border:0;border-radius:10px;background:#2a3541;color:#e8edf2;font:inherit;font-size:15px;padding:0 10px}
-button.red{background:#5a2327}button.blue{background:#1769c2;width:100%;margin-top:14px}
-button:focus-visible{outline:2px solid #3aa0ff}
-label{display:block;margin-top:12px;font-size:14px;color:#93a1af}
-select,input{width:100%;min-height:46px;margin-top:4px;border-radius:10px;border:1px solid #35424f;background:#0f1419;color:#e8edf2;font:inherit;padding:0 12px}
-nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;padding:10px 10px 14px;background:#141b22;border-top:1px solid #26313c}
-nav button[aria-selected=true]{background:#1769c2}
-#toast{position:fixed;left:16px;right:16px;bottom:92px;max-width:528px;margin:auto;background:#e8edf2;color:#0f1419;border-radius:10px;padding:12px;text-align:center}
 [hidden]{display:none!important}
+body{margin:0;background:var(--rack);color:var(--ink);font:16px/1.35 var(--din);padding-bottom:88px}
+main{position:relative;max-width:560px;margin:0 auto;padding:12px}
+/* панель свитча */
+.plate{position:relative;z-index:2;background:var(--plate);color:#fff;border-radius:6px;padding:12px 26px 14px;box-shadow:inset 0 2px 0 #46566a,inset 0 -3px 0 #151e28}
+.plate::before,.plate::after{content:"";position:absolute;top:calc(50% - 5px);width:10px;height:10px;border-radius:50%;background:linear-gradient(45deg,#8d9aa8 44%,#333 44% 56%,#8d9aa8 56%)}
+.plate::before{left:8px}.plate::after{right:8px}
+.plate header{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+h1{font-size:25px;font-weight:700;letter-spacing:.04em;margin:0}
+.plate small{font-size:14px;color:#c4d0dc}
+.jacks{display:flex;justify-content:space-between;margin-top:12px}
+.jack{flex:0 1 34px;margin:0 1px;height:34px;background:#0c1218;border-radius:3px;border:2px solid #5d6e80;position:relative}
+.jack::after{content:"";position:absolute;left:25%;right:25%;bottom:-2px;height:6px;background:#5d6e80}
+.jack i{position:absolute;top:2px;left:calc(50% - 4px);width:8px;height:4px;border-radius:1px;background:#49d17d}
+.jack.off i{background:#ff6a5c}.jack.slow i{background:#ffc53d}
+/* кабели */
+#cables{position:absolute;left:0;top:0;z-index:1;pointer-events:none;overflow:visible}
+#cables path{fill:none;stroke-linecap:round}
+.pulse{stroke:#fff;stroke-opacity:.75;stroke-dasharray:5 55;animation:run linear infinite}
+@keyframes run{to{stroke-dashoffset:-60}}
+@media (prefers-reduced-motion:reduce){.pulse{display:none}}
+#list{padding-top:74px}
+.lead{margin:0 0 10px;font-size:16px;color:var(--soft)}
+.dev{background:var(--label);border-radius:4px;margin-bottom:10px;border-left:7px solid var(--c)}
+.dev>button{all:unset;box-sizing:border-box;display:block;width:100%;padding:11px 12px;cursor:pointer}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.name{font-size:18px;font-weight:700;overflow-wrap:anywhere}
+.speed{font-size:20px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.speed small{font-size:13px;font-weight:400;color:var(--soft)}
+.addr{font-size:15px;color:var(--soft);font-variant-numeric:tabular-nums}
+.note{font-size:15px;font-weight:700}.note.red{color:var(--red)}.note.slow{color:#805200}
+.acts{padding:0 12px 12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.acts .wide{grid-column:1/-1}
+.b{min-height:46px;border:0;border-radius:4px;background:#dbe2e9;color:var(--ink);font:inherit;padding:0 8px;cursor:pointer}
+.b.red{background:var(--red);color:#fff}.b.blue{background:var(--blue);color:#fff;width:100%;margin-top:16px;font-size:17px}
+:focus-visible,.dev>button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+h2{font-size:18px;margin:22px 0 8px}
+.port{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #b4bfca;font-variant-numeric:tabular-nums}
+form{background:var(--label);border-radius:4px;padding:14px;margin-top:14px}
+label{display:block;margin-bottom:12px;font-size:15px;color:var(--soft)}
+select,input{width:100%;min-height:48px;margin-top:4px;border-radius:4px;border:2px solid #9aa8b6;background:#fff;color:var(--ink);font:inherit;font-size:17px;padding:0 10px}
+.locked{background:var(--label);border-radius:4px;padding:18px;margin-top:14px;font-size:18px}
+nav{position:fixed;z-index:3;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px 12px 16px;background:var(--plate)}
+nav button{flex:1;min-height:48px;border:0;border-radius:4px;background:#3a4a5b;color:#fff;font:inherit;font-size:17px}
+nav button[aria-selected=true]{background:var(--label);color:var(--ink);font-weight:700}
+#toast{position:fixed;z-index:4;left:12px;right:12px;bottom:88px;max-width:536px;margin:auto;background:var(--ink);color:#fff;border-radius:4px;padding:13px;text-align:center}
 </style></head><body>
-<main><div class="row"><h1>SETEVIK</h1><span id="mode" class="muted"></span></div><div id="view"></div></main>
+<main id="main"><svg id="cables" aria-hidden="true"></svg>
+<div class="plate"><header><h1>SETEVIK</h1><small id="mode"></small></header><div class="jacks" id="jacks"></div></div>
+<div id="view"></div></main>
 <div id="toast" role="status" hidden></div><nav id="nav"></nav>
 <script>
-// Учебные данные: видны, если страницу открыть просто в браузере
-const DEMO={demo:true,r:{MikroTik:{ether2:"192.168.88.1/24",ether3:""},Cisco:{"GigabitEthernet0/0":"192.168.88.2/24","GigabitEthernet0/1":""}},
- ports:[["GigabitEthernet0/0",47.8,3.1],["GigabitEthernet0/1",24.1,1.1]],
- d:[["Телефон Samsung","192.168.88.10","AA:BB:CC:00:00:10",4.2,.6,0,0],["Ноутбук","192.168.88.11","AA:BB:CC:00:00:11",47.8,3.1,0,0],
- ["Телевизор","192.168.88.12","AA:BB:CC:00:00:12",18.5,.3,0,5],["Принтер","192.168.88.13","AA:BB:CC:00:00:13",0,0,0,0],["iPhone","192.168.88.14","AA:BB:CC:00:00:14",1.4,.2,1,0]]};
 const tg=window.Telegram&&Telegram.WebApp, inTg=tg&&tg.platform!=="unknown";
-let S=location.protocol==="file:"?DEMO:null;
+let S=null;
 // Снимок сети от бота лежит в адресе после «#d=»
 const START=location.hash.match(/[#&]d=([\w-]+)/);
 if(START)try{S=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(START[1].replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0))))}catch(e){}
-if(inTg){tg.ready();tg.expand()}
-const $=id=>document.getElementById(id);
+if(inTg){tg.ready();tg.expand();try{tg.setHeaderColor("#26323f")}catch(e){}}
+const $=id=>document.getElementById(id), COLORS=["#1559c7","#d99a00","#c2352b","#12804a","#7a3fb0","#d2611c","#0a8291"];
 // Весь текст вставляем через textContent: имя устройства не сможет стать кодом
 function el(tag,cls,text,kids){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;(kids||[]).forEach(k=>e.append(k));return e}
-function button(text,fn,cls){const b=el("button",cls,text);b.onclick=fn;return b}
+function button(text,fn,cls){const b=el("button",cls,text);b.type="button";b.onclick=fn;return b}
 function toast(t){$("toast").textContent=t;$("toast").hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").hidden=true,2500)}
-// В Telegram отправляем боту — он спросит подтверждение. В браузере меняем только учебные данные.
+// Отправляем боту — он всё проверит и ответит в чате
 function send(a){
  if(inTg)return tg.sendData(JSON.stringify(a));
- if(a.a==="setip")S.r[a.r][a.p]=a.ip;
- else{const d=S.d.find(x=>x[2]===a.mac);if(a.a==="limit")d[6]=a.n;else d[5]=a.a==="block"?1:0}
- toast("Готово (учебный режим)");show(tab)}
-function devices(v){
- v.append(el("p","muted","Устройств в сети: "+S.d.length));
- S.d.forEach(([name,ip,mac,dn,up,bl,lim])=>{
-  const st=bl?el("span","tag bad","⛔ Блок"):lim?el("span","tag slow","🐢 "+lim+" Мбит/с"):el("span","tag ok","● В сети");
-  v.append(el("div","card",null,[el("div","row",null,[el("b","",name),st]),el("div","mono",ip),el("div","mono",mac),
-   el("div","acts",null,[bl?button("Разблокировать",()=>send({a:"unblock",mac})):button("Заблокировать",()=>send({a:"block",mac}),"red"),
-    lim?button("Снять лимит",()=>send({a:"limit",mac,n:0})):button("Лимит 5 Мбит/с",()=>send({a:"limit",mac,n:5}))])]))})}
-function traffic(v){
- const list=[...S.d].sort((a,b)=>b[3]+b[4]-a[3]-a[4]),max=Math.max(1,...list.map(d=>d[3]));
- const line=(n,dn,up)=>{const i=el("i");i.style.width=dn/max*100+"%";return el("div","card",null,[el("div","row",null,[el("b","",n),el("span","tag","↓ "+dn+"  ↑ "+up+" Мбит/с")]),el("div","bar",null,[i])])};
- v.append(el("p","muted","Кто больше всех качает"));list.forEach(d=>v.append(line(d[0],d[3],d[4])));
- if(S.ports.length){v.append(el("p","muted","Порты Cisco"));S.ports.forEach(p=>v.append(line(...p)))}}
-function setip(v){
+ toast("Открой приложение кнопкой в боте")}
+let open=null,links=[];
+function netTab(v){
+ const order=S.d.map((d,i)=>[d,COLORS[i%COLORS.length]]).sort(([a],[b])=>a[5]-b[5]||b[3]+b[4]-a[3]-a[4]);
+ if(S.err){$("jacks").replaceChildren();return v.append(el("div","locked",S.err),button("Обновить",()=>send({a:"refresh"}),"b blue"))}
+ const list=el("div");list.id="list";v.append(list);
+ list.append(el("p","lead","Устройств: "+S.d.length+". Сверху тот, кто качает больше всех."));
+ $("jacks").replaceChildren();links=[];
+ order.forEach(([d,color])=>{
+  const [name,ip,mac,dn,up,bl,lim]=d;
+  const head=button("",()=>{open=open===mac?null:mac;show(tab)});
+  head.setAttribute("aria-expanded",open===mac);
+  const speed=el("span","speed",bl?"":String(dn));if(!bl)speed.append(el("small",""," Мбит/с"));
+  head.append(el("div","row",null,[el("span","name",name),speed]),el("div","addr",ip),el("div","addr",mac));
+  if(bl)head.append(el("div","note red","Заблокирован, кабель выдернут"));
+  else if(lim)head.append(el("div","note slow","Лимит "+lim+" Мбит/с"));
+  const box=el("div","dev",null,[head]);box.style.setProperty("--c",bl?"#8794a1":color);
+  if(open===mac){
+   const acts=el("div","acts",null,[1,5,10].map(n=>button(n+" Мбит/с",()=>send({a:"limit",mac,n}),"b")));
+   if(lim)acts.append(button("Снять лимит",()=>send({a:"limit",mac,n:0}),"b wide"));
+   acts.append(bl?button("Разблокировать",()=>send({a:"unblock",mac}),"b wide"):button("Заблокировать",()=>send({a:"block",mac}),"b red wide"));
+   box.append(acts)}
+  list.append(box);
+  // первая строка — правое гнездо: так кабели не пересекаются
+  const jack=el("div","jack"+(bl?" off":lim?" slow":""),null,[el("i")]);$("jacks").prepend(jack);
+  links.push({jack,box,head,color,dn,bl})});
+ list.append(button("Обновить",()=>send({a:"refresh"}),"b blue"));
+ if(S.ports.length){list.append(el("h2","","Порты Cisco"));S.ports.forEach(([p,a,b])=>list.append(el("div","port",null,[el("span","",p),el("span","","↓ "+a+"  ↑ "+b+" Мбит/с")])))}
+ const lane=Math.min(17,90/Math.max(1,links.length));
+ list.querySelector(".lead").style.marginLeft=links.length*lane+14+"px";
+ list.querySelectorAll(".dev").forEach(x=>x.style.marginLeft=links.length*lane+14+"px");
+ requestAnimationFrame(()=>draw(lane))}
+function draw(lane){
+ const svg=$("cables"),m=$("main").getBoundingClientRect(),n=links.length,NS="http://www.w3.org/2000/svg";
+ svg.replaceChildren();svg.setAttribute("width",m.width);svg.setAttribute("height",m.height);
+ const max=Math.max(1,...links.map(l=>l.dn)),cap=Math.max(2.5,lane-5);
+ const path=(d,w,c,cls)=>{const p=document.createElementNS(NS,"path");p.setAttribute("d",d);p.setAttribute("stroke-width",w);if(c)p.setAttribute("stroke",c);if(cls)p.setAttribute("class",cls);svg.append(p);return p};
+ links.forEach((l,i)=>{
+  const j=l.jack.getBoundingClientRect(),b=l.box.getBoundingClientRect(),h=l.head.getBoundingClientRect();
+  const x=12+(n-1-i)*lane+lane/2,y=h.top+h.height/2-m.top,ex=b.left-m.left,jx=j.left+j.width/2-m.left,jy=j.bottom-m.top-2;
+  if(l.bl)return path(`M${ex} ${y} h-14 q-10 0 -12 12`,4,"#8794a1"); // выдернутый кабель
+  const w=2.5+(cap-2.5)*Math.sqrt(l.dn/max),low=m.height&&jy+78,r=Math.min(12,ex-x);
+  const d=`M${jx} ${jy} C${jx} ${jy+48} ${x} ${jy+26} ${x} ${low} V${y-r} Q${x} ${y} ${x+r} ${y} H${ex}`;
+  path(d,w,l.color);
+  if(l.dn>0)path(d,Math.max(1.5,w/3),null,"pulse").style.animationDuration=(3-2.3*Math.sqrt(l.dn/max))+"s"})}
+function ipTab(v){
  const rs=el("select"),ps=el("select"),ip=el("input");ip.placeholder="192.168.50.1/24";ip.autocomplete="off";
+ if(!Object.keys(S.r).length)return v.append(el("div","locked","Сначала подключи роутер: тогда здесь появятся его порты."));
  Object.keys(S.r).forEach(r=>rs.append(new Option(r)));
- const fill=()=>{ps.replaceChildren();Object.entries(S.r[rs.value]).forEach(([p,a])=>ps.append(new Option(p+" — "+(a||"нет IP"),p)))};
+ const fill=()=>{ps.replaceChildren();Object.entries(S.r[rs.value]||{}).forEach(([p,a])=>ps.append(new Option(p+(a?", сейчас "+a:", без IP"),p)))};
  rs.onchange=fill;fill();
- const L=(t,c)=>el("label","",t,[c]);
- v.append(el("div","card",null,[L("Роутер",rs),L("Порт",ps),L("IP-адрес с маской",ip),button("Прописать IP",()=>{
-  if(!ps.value)return toast("Портов нет");
-  if(!/^\d{1,3}(\.\d{1,3}){3}\/\d{1,2}$/.test(ip.value.trim()))return toast("Пример: 192.168.50.1/24");
-  send({a:"setip",r:rs.value,p:ps.value,ip:ip.value.trim()})},"blue")]))}
-const TABS={"📡 Устройства":devices,"📊 Трафик":traffic,"🌐 IP":setip};let tab=Object.keys(TABS)[0];
-function show(t){tab=t;$("view").replaceChildren();TABS[t]($("view"));[...$("nav").children].forEach(b=>b.setAttribute("aria-selected",b.textContent===t))}
-if(!S){$("view").append(el("div","card","🔒 Открой приложение кнопкой в боте SETEVIK: сначала пришли ему пароль."));$("nav").hidden=true}else{
-$("mode").textContent=S.demo?"🧪 учебная сеть":"только чтение";
-Object.keys(TABS).forEach(t=>$("nav").append(button(t,()=>show(t))));
-const want=new URLSearchParams(location.search).get("tab");show(Object.keys(TABS)[want]||tab);}
+ const f=el("form","",null,[el("label","","Роутер",[rs]),el("label","","Порт",[ps]),el("label","","Новый IP с маской",[ip]),button("Прописать IP",()=>f.requestSubmit(),"b blue")]);
+ f.onsubmit=e=>{e.preventDefault();
+  if(!ps.value)return toast("У этого роутера нет портов для настройки");
+  if(!/^\d{1,3}(\.\d{1,3}){3}\/\d{1,2}$/.test(ip.value.trim()))return toast("Напиши IP с маской, например 192.168.50.1/24");
+  send({a:"setip",r:rs.value,p:ps.value,ip:ip.value.trim()})};
+ v.append(f)}
+const TABS={"Сеть":netTab,"Прописать IP":ipTab};let tab="Сеть";
+function show(t){tab=t;$("view").replaceChildren();$("cables").replaceChildren();$("jacks").hidden=t!=="Сеть";TABS[t]($("view"));
+ [...$("nav").children].forEach(b=>b.setAttribute("aria-selected",b.textContent===t))}
+if(!S){$("view").append(el("div","locked","Открой приложение кнопкой в боте SETEVIK. Сначала пришли ему пароль."));$("nav").hidden=true}
+else{
+ $("mode").textContent=S.err?"нет связи":"данные на "+S.t;
+ Object.keys(TABS).forEach(t=>$("nav").append(button(t,()=>show(t))));
+ const q=new URLSearchParams(location.search);open=q.get("open");show(Object.keys(TABS)[q.get("tab")]||tab);
+ addEventListener("resize",()=>{if(tab==="Сеть")show(tab)})}
 </script></body></html>
