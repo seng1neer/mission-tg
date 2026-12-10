@@ -167,7 +167,7 @@ function toolsTab(v){
   const r=subnet(t);f.querySelectorAll(".port").forEach(x=>x.remove());
   if(!r)return toast("Нужен адрес с маской, например 192.168.1.10/24");
   r.forEach(([a,b])=>f.append(el("div","port",null,[el("span","",a),el("span","",b)])))});
- fetch("tools.json?v=6").then(r=>r.json()).then(T=>{if(tab!=="Инструменты")return;
+ fetch("tools.json?v=7").then(r=>r.json()).then(T=>{if(tab!=="Инструменты")return;
   const part=(title,items)=>{v.append(el("div","name pad",title));const g=el("div","grid");v.append(g);
    items.forEach(([k,t,ph,label])=>ph?form(t,ph,label,x=>send({a:"tool",k,t:x})):g.append(button(t,()=>send({a:"tool",k}),"b")))};
   part("Для всех",T.tools.all);part("Только для хозяина",T.tools.owner);

@@ -19,8 +19,8 @@
     "c": ""
    },
    {
-    "t": "Создай учётку только для чтения. Пароль придумай свой.",
-    "c": "/user/group/add name=rest-read policy=read,api,rest-api\n/user/add name=setevik group=rest-read password=\"СВОЙ_ПАРОЛЬ\""
+    "t": "Создай учётку для бота. Пароль придумай свой. Если хочешь, чтобы бот только смотрел и ничего не менял, убери из первой строки слова write и test.",
+    "c": "/user/group/add name=rest-read policy=read,write,test,api,rest-api\n/user/add name=setevik group=rest-read password=\"СВОЙ_ПАРОЛЬ\""
    },
    {
     "t": "Включи защищённый вход. Если адрес роутера другой, замени 192.168.88.1 в обоих местах.",
