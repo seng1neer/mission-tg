@@ -157,6 +157,12 @@
       try{ TG.setHeaderColor('#000000'); TG.setBackgroundColor('#000000'); }catch(e){}
     }
 
+    // Открыли из списка «Приложения» — кнопка «Назад» в шапке Telegram вернёт туда.
+    if(inTelegram && TG.isVersionAtLeast('6.1') && new URLSearchParams(location.search).get('from') === 'apps'){
+      TG.BackButton.show();
+      TG.BackButton.onClick(()=> location.replace('apps/'));
+    }
+
     // Окна «ОК/Отмена» и сообщения: в Telegram — родные, в браузере — обычные.
     function askConfirm(text, cb){
       if(inTelegram && TG.showConfirm) TG.showConfirm(text, ok => cb(!!ok));
