@@ -1,0 +1,239 @@
+[
+ {
+  "id": "mikrotik",
+  "title": "Подключить MikroTik (WinBox)",
+  "q": [
+   "подключить mikrotik",
+   "как подключить бота к mikrotik",
+   "подключить winbox",
+   "подключить роутер",
+   "инструкция mikrotik"
+  ],
+  "steps": [
+   {
+    "t": "Нужна RouterOS 7. Ноутбук с ботом должен быть в одной сети с роутером.",
+    "c": ""
+   },
+   {
+    "t": "Открой WinBox, вкладку Neighbors, выбери свой роутер, введи логин и пароль и нажми Connect. Затем открой New Terminal.",
+    "c": ""
+   },
+   {
+    "t": "Создай учётку только для чтения. Пароль придумай свой.",
+    "c": "/user/group/add name=rest-read policy=read,api,rest-api\n/user/add name=setevik group=rest-read password=\"СВОЙ_ПАРОЛЬ\""
+   },
+   {
+    "t": "Включи защищённый вход. Если адрес роутера другой, замени 192.168.88.1 в обоих местах.",
+    "c": "/certificate/add name=rest-ca common-name=rest-ca key-usage=key-cert-sign,crl-sign days-valid=3650\n/certificate/sign rest-ca\n:delay 3s\n/certificate/add name=rest-https common-name=192.168.88.1 subject-alt-name=IP:192.168.88.1 days-valid=365\n/certificate/sign rest-https ca=rest-ca\n:delay 3s\n/certificate/export-certificate rest-ca file-name=rest-ca\n/ip/service/set www-ssl certificate=rest-https disabled=no"
+   },
+   {
+    "t": "В WinBox открой Files, перетащи rest-ca.crt на ноутбук в папку projects/network-engineer-bot/data.",
+    "c": ""
+   },
+   {
+    "t": "Впиши в файл .env на ноутбуке и перезапусти бота. Пароль в чат не присылай.",
+    "c": "MIKROTIK_URL=https://192.168.88.1\nMIKROTIK_USER=setevik\nMIKROTIK_PASSWORD=свой пароль"
+   }
+  ]
+ },
+ {
+  "id": "cisco",
+  "title": "Подключить Cisco",
+  "q": [
+   "подключить cisco",
+   "как подключить бота к cisco",
+   "ssh cisco",
+   "настроить ssh на cisco",
+   "инструкция cisco"
+  ],
+  "steps": [
+   {
+    "t": "Подключись к Cisco консольным кабелем и программой PuTTY (Serial, скорость 9600). Консоль нужна, чтобы не потерять доступ при ошибке.",
+    "c": ""
+   },
+   {
+    "t": "Включи SSH и создай учётку для бота. После этого Telnet на линиях vty 0 4 работать не будет.",
+    "c": "enable\nconfigure terminal\nhostname R1\nip domain name home.local\nusername setevik privilege 1 secret СВОЙ_ПАРОЛЬ\ncrypto key generate rsa general-keys modulus 4096\nip ssh version 2\nline vty 0 4\n login local\n transport input ssh\nend"
+   },
+   {
+    "t": "Проверь вход с ноутбука и ответь yes: так ноутбук запомнит ключ устройства, иначе бот не подключится. Адрес замени на свой.",
+    "c": "ssh setevik@192.168.1.1"
+   },
+   {
+    "t": "Вход работает? Сохрани настройки на Cisco.",
+    "c": "copy running-config startup-config"
+   },
+   {
+    "t": "Впиши в файл .env на ноутбуке и перезапусти бота.",
+    "c": "CISCO_HOST=192.168.1.1\nCISCO_USER=setevik\nCISCO_PASSWORD=свой пароль"
+   }
+  ]
+ },
+ {
+  "id": "huawei",
+  "title": "Подключить Huawei",
+  "q": [
+   "подключить huawei",
+   "как подключить бота к huawei",
+   "ssh huawei",
+   "настроить ssh на huawei",
+   "stelnet huawei",
+   "инструкция huawei"
+  ],
+  "steps": [
+   {
+    "t": "Подходит для свитчей Huawei серии S. Подключись консольным кабелем и программой PuTTY (Serial, скорость 9600).",
+    "c": ""
+   },
+   {
+    "t": "Включи SSH (у Huawei он называется STelnet). Если спросит про длину ключа, нажми Enter.",
+    "c": "system-view\nrsa local-key-pair create\nstelnet server enable\nuser-interface vty 0 4\n authentication-mode aaa\n protocol inbound ssh\n quit"
+   },
+   {
+    "t": "Версия V200R020C00 или новее? Укажи ещё интерфейс, через который заходишь. Номер Vlanif замени на свой.",
+    "c": "ssh server-source -i Vlanif 10"
+   },
+   {
+    "t": "Создай учётку для бота. На вопрос Y/N ответь y.",
+    "c": "aaa\n local-user setevik password irreversible-cipher СВОЙ_ПАРОЛЬ\n local-user setevik privilege level 1\n local-user setevik service-type ssh\n quit\nssh user setevik\nssh user setevik service-type stelnet\nssh user setevik authentication-type password\nquit"
+   },
+   {
+    "t": "Проверь вход с ноутбука и ответь yes: так ноутбук запомнит ключ устройства. Адрес замени на свой.",
+    "c": "ssh setevik@192.168.1.1"
+   },
+   {
+    "t": "Вход работает? Сохрани настройки на Huawei.",
+    "c": "save"
+   },
+   {
+    "t": "Впиши в файл .env на ноутбуке и перезапусти бота.",
+    "c": "HUAWEI_HOST=192.168.1.1\nHUAWEI_USER=setevik\nHUAWEI_PASSWORD=свой пароль"
+   }
+  ]
+ },
+ {
+  "id": "hw-vlan",
+  "title": "Huawei: VLAN",
+  "q": [
+   "vlan huawei",
+   "настроить vlan на huawei",
+   "создать vlan на huawei",
+   "trunk huawei",
+   "access порт huawei"
+  ],
+  "steps": [
+   {
+    "t": "VLAN делит один свитч на несколько отдельных сетей. Порт для компьютера (access):",
+    "c": "system-view\nvlan 10\n quit\ninterface GigabitEthernet0/0/1\n port link-type access\n port default vlan 10\n quit"
+   },
+   {
+    "t": "Порт к другому свитчу (trunk), по нему идут несколько VLAN:",
+    "c": "interface GigabitEthernet0/0/24\n port link-type trunk\n port trunk allow-pass vlan 10\n quit"
+   }
+  ]
+ },
+ {
+  "id": "hw-ip",
+  "title": "Huawei: прописать IP и шлюз",
+  "q": [
+   "ip huawei",
+   "прописать ip на huawei",
+   "настроить ip адрес huawei",
+   "шлюз huawei",
+   "маршрут по умолчанию huawei"
+  ],
+  "steps": [
+   {
+    "t": "IP на свитче Huawei ставят на Vlanif, это виртуальный порт сети VLAN.",
+    "c": "system-view\ninterface Vlanif 10\n ip address 10.1.1.1 255.255.255.0\n quit"
+   },
+   {
+    "t": "Шлюз по умолчанию, то есть куда отправлять всё остальное:",
+    "c": "ip route-static 0.0.0.0 0.0.0.0 10.1.1.254"
+   }
+  ]
+ },
+ {
+  "id": "hw-dhcp",
+  "title": "Huawei: DHCP",
+  "q": [
+   "dhcp huawei",
+   "настроить dhcp на huawei",
+   "раздать ip адреса huawei"
+  ],
+  "steps": [
+   {
+    "t": "DHCP сам раздаёт IP-адреса. На Vlanif уже должен стоять IP.",
+    "c": "system-view\ndhcp enable\ninterface Vlanif 10\n ip address 10.1.1.1 255.255.255.0\n dhcp select interface\n dhcp server dns-list 8.8.8.8\n quit"
+   },
+   {
+    "t": "Всегда выдавать устройству один и тот же адрес:",
+    "c": "interface Vlanif 10\n dhcp server static-bind ip-address 10.1.1.100 mac-address 00e0-fc12-3456\n quit"
+   }
+  ]
+ },
+ {
+  "id": "hw-block",
+  "title": "Huawei: заблокировать устройство",
+  "q": [
+   "заблокировать на huawei",
+   "блокировка mac huawei",
+   "заблокировать устройство huawei",
+   "mac blackhole huawei"
+  ],
+  "steps": [
+   {
+    "t": "Свитч будет отбрасывать трафик этого MAC-адреса в VLAN 10. Не заблокируй сам себя!",
+    "c": "system-view\nmac-address blackhole 00e0-fc12-3456 vlan 10"
+   },
+   {
+    "t": "Вернуть доступ:",
+    "c": "undo mac-address blackhole 00e0-fc12-3456 vlan 10"
+   },
+   {
+    "t": "Посмотреть список заблокированных:",
+    "c": "display mac-address blackhole"
+   }
+  ]
+ },
+ {
+  "id": "hw-show",
+  "title": "Huawei: кто в сети",
+  "q": [
+   "посмотреть устройства huawei",
+   "кто в сети huawei",
+   "mac адреса huawei",
+   "arp huawei",
+   "порты huawei"
+  ],
+  "steps": [
+   {
+    "t": "IP и MAC устройств:",
+    "c": "display arp all"
+   },
+   {
+    "t": "Порты и их IP:",
+    "c": "display ip interface brief"
+   },
+   {
+    "t": "Состояние и загрузка портов:",
+    "c": "display interface brief"
+   }
+  ]
+ },
+ {
+  "id": "hw-nat",
+  "title": "Huawei: интернет через NAT (роутер)",
+  "q": [
+   "nat huawei",
+   "настроить интернет на huawei",
+   "раздать интернет huawei"
+  ],
+  "steps": [
+   {
+    "t": "NAT выпускает всю домашнюю сеть в интернет через один адрес. Адреса возьми у провайдера.",
+    "c": "system-view\nacl number 2001\n rule 5 permit source 192.168.0.0 0.0.255.255\n quit\ninterface GigabitEthernet0/0/2\n ip address 203.0.113.2 255.255.255.0\n nat outbound 2001\n quit\nip route-static 0.0.0.0 0.0.0.0 203.0.113.1"
+   }
+  ]
+ }
+]
