@@ -13,10 +13,14 @@
   <a class="app" href="../?from=apps"><span>📝</span><div><b>Mission</b><small>Заметки-миссии</small></div></a>
   <a class="app" href="snake/"><span>🐍</span><div><b>Змейка</b><small id="b-snake">Управляй свайпами</small></div></a>
   <a class="app" href="arkanoid/"><span>🧱</span><div><b>Арканоид</b><small id="b-arkanoid">Разбей все кирпичи</small></div></a>
+  <a class="app" href="bird/"><span>🐤</span><div><b>Птичка</b><small id="b-bird">Пролетай между трубами</small></div></a>
+  <a class="app" href="tetris/"><span>🧩</span><div><b>Тетрис</b><small id="b-tetris">Собирай ряды</small></div></a>
+  <a class="app" href="space/"><span>🚀</span><div><b>Космобой</b><small id="b-space">Сбивай врагов</small></div></a>
+  <a class="app" href="jump/"><span>🦘</span><div><b>Прыгун</b><small id="b-jump">Прыгай всё выше</small></div></a>
   <script src="common.js"></script>
   <script>
     App.initPage();
-    ['snake', 'arkanoid'].forEach(function (k) {
+    ['snake', 'arkanoid', 'bird', 'tetris', 'space', 'jump'].forEach(function (k) {
       App.loadBest(k, function (n) {
         if (n) document.getElementById('b-' + k).textContent = 'Рекорд: ' + n;
       });
