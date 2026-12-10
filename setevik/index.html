@@ -90,7 +90,7 @@ function netTab(v){
   const head=button("",()=>{open=open===mac?null:mac;show(tab)});
   head.setAttribute("aria-expanded",open===mac);
   const speed=el("span","speed",bl?"":String(dn));if(!bl)speed.append(el("small",""," Мбит/с"));
-  head.append(el("div","row",null,[el("span","name",name),speed]),el("div","addr",ip),el("div","addr",mac));
+  head.append(el("div","row",null,[el("span","name",name==="Без имени"?ip:name),speed]),el("div","addr",ip),el("div","addr",mac));
   if(bl)head.append(el("div","note red","Заблокирован, кабель выдернут"));
   else if(lim)head.append(el("div","note slow","Лимит "+lim+" Мбит/с"));
   const box=el("div","dev",null,[head]);box.style.setProperty("--c",bl?"#8794a1":color);
