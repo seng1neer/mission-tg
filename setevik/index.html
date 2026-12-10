@@ -52,6 +52,7 @@ select,input{width:100%;min-height:48px;margin-top:4px;border-radius:4px;border:
 .guide{background:var(--label);border-radius:4px;margin-bottom:10px;border-left:7px solid var(--blue);padding:0 12px}
 .guide summary{padding:13px 0;cursor:pointer}.guide p{margin:6px 0}
 .guide pre{background:var(--plate);color:#fff;border-radius:4px;padding:11px;margin:0 0 12px;font:14px/1.45 Consolas,"Roboto Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;cursor:pointer}
+form .name{margin-bottom:10px}.pad{padding:16px 0 10px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid .b{background:var(--label)}
 .locked{background:var(--label);border-radius:4px;padding:18px;margin-top:14px;font-size:18px}
 nav{position:fixed;z-index:3;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px 12px 16px;background:var(--plate)}
 nav button{flex:1 1 auto;min-height:48px;padding:0 6px;border:0;border-radius:4px;background:#3a4a5b;color:#fff;font:inherit;font-size:17px}
@@ -122,30 +123,37 @@ function draw(lane){
   const d=`M${jx} ${jy} C${jx} ${jy+48} ${x} ${jy+26} ${x} ${low} V${y-r} Q${x} ${y} ${x+r} ${y} H${ex}`;
   path(d,w,l.color);
   if(l.dn>0)path(d,Math.max(1.5,w/3),null,"pulse").style.animationDuration=(3-2.3*Math.sqrt(l.dn/max))+"s"})}
-function ipTab(v){
- const to=el("input");to.placeholder="google.com или 8.8.8.8";to.autocomplete="off";to.autocapitalize="off";
- const tf=el("form","",null,[el("label","","Трассировка: путь до адреса",[to]),button("Сделать трассировку",()=>tf.requestSubmit(),"b blue")]);
- tf.onsubmit=e=>{e.preventDefault();const t=to.value.trim();if(!/^[\w.-]{1,253}$/.test(t))return toast("Напиши сайт или IP, например google.com");send({a:"trace",t})};
- v.append(tf);
- const rs=el("select"),ps=el("select"),ip=el("input");ip.placeholder="192.168.50.1/24";ip.autocomplete="off";
- if(!Object.keys(S.r).length)return v.append(el("div","locked","Сначала подключи роутер: тогда здесь появятся его порты."));
- Object.keys(S.r).forEach(r=>rs.append(new Option(r)));
- const fill=()=>{ps.replaceChildren();Object.entries(S.r[rs.value]||{}).forEach(([p,a])=>ps.append(new Option(p+(a?", сейчас "+a:", без IP"),p)))};
- rs.onchange=fill;fill();
- const f=el("form","",null,[el("label","","Роутер",[rs]),el("label","","Порт",[ps]),el("label","","Новый IP с маской",[ip]),button("Прописать IP",()=>f.requestSubmit(),"b blue")]);
- f.onsubmit=e=>{e.preventDefault();
-  if(!ps.value)return toast("У этого роутера нет портов для настройки");
-  if(!/^\d{1,3}(\.\d{1,3}){3}\/\d{1,2}$/.test(ip.value.trim()))return toast("Напиши IP с маской, например 192.168.50.1/24");
-  send({a:"setip",r:rs.value,p:ps.value,ip:ip.value.trim()})};
- v.append(f)}
+function gearTab(v){
+ fetch("tools.json?v=5").then(r=>r.json()).then(T=>{
+  const form=(title,kids,label,fn)=>{const f=el("form","",null,[el("div","name",title),...kids,button(label,()=>f.requestSubmit(),"b blue")]);f.onsubmit=e=>{e.preventDefault();fn()};v.append(f)};
+  const field=(label,ph)=>{const c=el("input");c.placeholder=ph;c.autocomplete="off";c.autocapitalize="off";return [el("label","",label,[c]),c]};
+  // посмотреть
+  v.append(el("div","name pad","Посмотреть на роутере"));
+  const g=el("div","grid");T.check.forEach(([k,t])=>g.append(button(t,()=>send({a:"check",k}),"b")));v.append(g);
+  // настроить
+  const what=el("select"),who=el("select"),box=el("div");let ins={};
+  T.cfg.forEach((c,i)=>what.append(new Option(c.t,i)));["MikroTik","Cisco"].forEach(x=>who.append(new Option(x)));
+  const fill=()=>{box.replaceChildren();ins={};const c=T.cfg[what.value];c.f.forEach(([k,l,ph])=>{
+   if(c.k==="fwd"&&k==="iface"&&who.value==="MikroTik")return;
+   const [lab,inp]=field(l,ph);ins[k]=inp;box.append(lab)})};
+  what.onchange=who.onchange=fill;fill();
+  form("Настроить",[el("label","","Что сделать",[what]),el("label","","Чей роутер",[who]),box],"Составить команду",()=>{
+   const f={};for(const k in ins){f[k]=ins[k].value.trim();if(!f[k]){ins[k].focus();return toast("Заполни все поля")}}
+   send({a:"cfg",k:T.cfg[what.value].k,v:who.value,f})});
+  // проверить связь
+  const d=el("select");T.diag.forEach(([k,t],i)=>d.append(new Option(t,i)));
+  const [lab,to]=field("Адрес",T.diag[0][2]);d.onchange=()=>to.placeholder=T.diag[d.value][2];
+  form("Проверить связь",[el("label","","Что проверить",[d]),lab],"Проверить",()=>{
+   const t=to.value.trim();if(!t)return toast("Напиши адрес, например "+to.placeholder);send({a:"diag",k:T.diag[d.value][0],t})});
+ }).catch(()=>v.append(el("div","locked","Не загрузилось. Проверь интернет и открой приложение снова.")))}
 function helpTab(v){
- v.append(el("p","lead","Выбери, что настраиваешь. Команды можно скопировать нажатием."));
- fetch("guides.json?v=3").then(r=>r.json()).then(gs=>gs.forEach(g=>{
+ v.append(el("p","lead","Как подключить роутер к боту. Команды копируются нажатием."));
+ fetch("guides.json?v=5").then(r=>r.json()).then(gs=>gs.forEach(g=>{
   const d=el("details","guide",null,[el("summary","name",g.title)]);
   g.steps.forEach((s,i)=>{d.append(el("p","",(i+1)+". "+s.t));
    if(s.c){const c=el("pre","",s.c);c.tabIndex=0;c.onclick=()=>navigator.clipboard.writeText(s.c).then(()=>toast("Скопировано"),()=>toast("Выдели текст и скопируй вручную"));d.append(c)}});
   v.append(d)})).catch(()=>v.append(el("div","locked","Инструкции не загрузились. Проверь интернет или набери /connect в боте.")))}
-const TABS={"Сеть":netTab,"Настройка":ipTab,"Инструкции":helpTab};let tab="Сеть";
+const TABS={"Сеть":netTab,"Оборудование":gearTab,"Инструкции":helpTab};let tab="Сеть";
 function show(t){tab=t;$("view").replaceChildren();$("cables").replaceChildren();$("jacks").hidden=t!=="Сеть";TABS[t]($("view"));
  [...$("nav").children].forEach(b=>b.setAttribute("aria-selected",b.textContent===t))}
 if(!S){$("view").append(el("div","locked","Открой приложение кнопкой в боте SETEVIK. Сначала пришли ему пароль."));$("nav").hidden=true}
