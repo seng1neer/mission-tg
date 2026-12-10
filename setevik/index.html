@@ -58,6 +58,7 @@ nav{position:fixed;z-index:3;left:0;right:0;bottom:0;display:flex;gap:8px;paddin
 nav button{flex:1 1 auto;min-height:48px;padding:0 6px;border:0;border-radius:4px;background:#3a4a5b;color:#fff;font:inherit;font-size:17px}
 nav button[aria-selected=true]{background:var(--label);color:var(--ink);font-weight:700}
 #toast{position:fixed;z-index:4;left:12px;right:12px;bottom:88px;max-width:536px;margin:auto;background:var(--ink);color:#fff;border-radius:4px;padding:13px;text-align:center}
+@media(max-width:480px){nav{gap:5px;padding-left:6px;padding-right:6px}nav button{font-size:14px;padding:0 2px}}
 </style></head><body>
 <main id="main"><svg id="cables" aria-hidden="true"></svg>
 <div class="plate"><header><h1>SETEVIK</h1><small id="mode"></small></header><div class="jacks" id="jacks"></div></div>
@@ -124,7 +125,7 @@ function draw(lane){
   path(d,w,l.color);
   if(l.dn>0)path(d,Math.max(1.5,w/3),null,"pulse").style.animationDuration=(3-2.3*Math.sqrt(l.dn/max))+"s"})}
 function gearTab(v){
- fetch("tools.json?v=5").then(r=>r.json()).then(T=>{
+ fetch("tools.json?v=6").then(r=>r.json()).then(T=>{
   const form=(title,kids,label,fn)=>{const f=el("form","",null,[el("div","name",title),...kids,button(label,()=>f.requestSubmit(),"b blue")]);f.onsubmit=e=>{e.preventDefault();fn()};v.append(f)};
   const field=(label,ph)=>{const c=el("input");c.placeholder=ph;c.autocomplete="off";c.autocapitalize="off";return [el("label","",label,[c]),c]};
   // посмотреть
@@ -146,6 +147,31 @@ function gearTab(v){
   form("Проверить связь",[el("label","","Что проверить",[d]),lab],"Проверить",()=>{
    const t=to.value.trim();if(!t)return toast("Напиши адрес, например "+to.placeholder);send({a:"diag",k:T.diag[d.value][0],t})});
  }).catch(()=>v.append(el("div","locked","Не загрузилось. Проверь интернет и открой приложение снова.")))}
+// Расчёт подсети прямо в телефоне, без бота
+function subnet(text){
+ const m=text.trim().match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\s*\/\s*(\d{1,2})$/);
+ if(!m||m.slice(1,5).some(x=>+x>255)||+m[5]>32)return null;
+ const p=+m[5],ip=m.slice(1,5).reduce((a,x)=>a*256+ +x,0),size=2**(32-p),first=Math.floor(ip/size)*size,end=first+size-1;
+ const dot=n=>[24,16,8,0].map(s=>Math.floor(n/2**s)%256).join("."),mask=2**32-size;
+ const r=[["Сеть",dot(first)+"/"+p],["Маска",dot(mask)],["Wildcard",dot(size-1)]];
+ if(p===32)r.push(["Адрес",dot(first)]);
+ else if(p===31)r.push(["Адреса",dot(first)+" и "+dot(end)]);
+ else r.push(["Первый адрес",dot(first+1)],["Последний адрес",dot(end-1)],["Broadcast",dot(end)],["Устройств",(size-2).toLocaleString("ru")]);
+ return r}
+function toolsTab(v){
+ const form=(title,ph,label,fn)=>{const c=el("input");c.placeholder=ph;c.setAttribute("aria-label",title);c.autocomplete="off";c.autocapitalize="off";
+  const f=el("form","",null,[el("div","name",title),c,button(label,()=>f.requestSubmit(),"b blue")]);
+  f.onsubmit=e=>{e.preventDefault();const t=c.value.trim();if(!t){c.focus();return toast("Например: "+ph)}fn(t,f)};v.append(f)};
+ form("IP сайта","google.com","Узнать IP",t=>send({a:"diag",k:"dns",t}));
+ form("Калькулятор подсети","192.168.1.10/24","Посчитать",(t,f)=>{
+  const r=subnet(t);f.querySelectorAll(".port").forEach(x=>x.remove());
+  if(!r)return toast("Нужен адрес с маской, например 192.168.1.10/24");
+  r.forEach(([a,b])=>f.append(el("div","port",null,[el("span","",a),el("span","",b)])))});
+ fetch("tools.json?v=6").then(r=>r.json()).then(T=>{if(tab!=="Инструменты")return;
+  const part=(title,items)=>{v.append(el("div","name pad",title));const g=el("div","grid");v.append(g);
+   items.forEach(([k,t,ph,label])=>ph?form(t,ph,label,x=>send({a:"tool",k,t:x})):g.append(button(t,()=>send({a:"tool",k}),"b")))};
+  part("Для всех",T.tools.all);part("Только для хозяина",T.tools.owner);
+ }).catch(()=>v.append(el("div","locked","Не загрузилось. Проверь интернет и открой приложение снова.")))}
 function helpTab(v){
  v.append(el("p","lead","Как подключить роутер к боту. Команды копируются нажатием."));
  fetch("guides.json?v=5").then(r=>r.json()).then(gs=>gs.forEach(g=>{
@@ -153,7 +179,7 @@ function helpTab(v){
   g.steps.forEach((s,i)=>{d.append(el("p","",(i+1)+". "+s.t));
    if(s.c){const c=el("pre","",s.c);c.tabIndex=0;c.onclick=()=>navigator.clipboard.writeText(s.c).then(()=>toast("Скопировано"),()=>toast("Выдели текст и скопируй вручную"));d.append(c)}});
   v.append(d)})).catch(()=>v.append(el("div","locked","Инструкции не загрузились. Проверь интернет или набери /connect в боте.")))}
-const TABS={"Сеть":netTab,"Оборудование":gearTab,"Инструкции":helpTab};let tab="Сеть";
+const TABS={"Сеть":netTab,"Оборудование":gearTab,"Инструменты":toolsTab,"Инструкции":helpTab};let tab="Сеть";
 function show(t){tab=t;$("view").replaceChildren();$("cables").replaceChildren();$("jacks").hidden=t!=="Сеть";TABS[t]($("view"));
  [...$("nav").children].forEach(b=>b.setAttribute("aria-selected",b.textContent===t))}
 if(!S){$("view").append(el("div","locked","Открой приложение кнопкой в боте SETEVIK. Сначала пришли ему пароль."));$("nav").hidden=true}
