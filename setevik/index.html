@@ -49,9 +49,6 @@ form{background:var(--label);border-radius:4px;padding:14px;margin-top:14px}
 label{display:block;margin-bottom:12px;font-size:15px;color:var(--soft)}
 select,input{width:100%;min-height:48px;margin-top:4px;border-radius:4px;border:2px solid #9aa8b6;background:#fff;color:var(--ink);font:inherit;font-size:17px;padding:0 10px}
 .lead{padding-top:14px}#list .lead{padding-top:0}
-.guide{background:var(--label);border-radius:4px;margin-bottom:10px;border-left:7px solid var(--blue);padding:0 12px}
-.guide summary{padding:13px 0;cursor:pointer}.guide p{margin:6px 0}
-.guide pre{background:var(--plate);color:#fff;border-radius:4px;padding:11px;margin:0 0 12px;font:14px/1.45 Consolas,"Roboto Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;cursor:pointer}
 form .name{margin-bottom:10px}.pad{padding:16px 0 10px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid .b{background:var(--label)}
 .locked{background:var(--label);border-radius:4px;padding:18px;margin-top:14px;font-size:18px}
 nav{position:fixed;z-index:3;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px 12px 16px;background:var(--plate)}
@@ -181,14 +178,7 @@ function routerTab(v){
     const f=el("form","",null,[el("div","name",t),c,button(label,()=>f.requestSubmit(),"b blue")]);
     f.onsubmit=e=>{e.preventDefault();const x=c.value.trim();if(!x){c.focus();return toast("Например: "+ph)}send({a:"rt",k,t:x})};v.append(f)})});
  }).catch(()=>v.append(el("div","locked","Не загрузилось. Проверь интернет и открой приложение снова.")))}
-function helpTab(v){
- v.append(el("p","lead","Как подключить роутер к боту. Команды копируются нажатием."));
- fetch("guides.json?v=5").then(r=>r.json()).then(gs=>gs.forEach(g=>{
-  const d=el("details","guide",null,[el("summary","name",g.title)]);
-  g.steps.forEach((s,i)=>{d.append(el("p","",(i+1)+". "+s.t));
-   if(s.c){const c=el("pre","",s.c);c.tabIndex=0;c.onclick=()=>navigator.clipboard.writeText(s.c).then(()=>toast("Скопировано"),()=>toast("Выдели текст и скопируй вручную"));d.append(c)}});
-  v.append(d)})).catch(()=>v.append(el("div","locked","Инструкции не загрузились. Проверь интернет или набери /connect в боте.")))}
-const TABS={"Сеть":netTab,"Роутер":routerTab,"Оборудование":gearTab,"Инструменты":toolsTab,"Инструкции":helpTab};let tab="Сеть";
+const TABS={"Сеть":netTab,"Роутер":routerTab,"Оборудование":gearTab,"Инструменты":toolsTab};let tab="Сеть";
 function show(t){tab=t;$("view").replaceChildren();$("cables").replaceChildren();$("jacks").hidden=t!=="Сеть";TABS[t]($("view"));
  [...$("nav").children].forEach(b=>b.setAttribute("aria-selected",b.textContent===t))}
 if(!S){$("view").append(el("div","locked","Открой приложение кнопкой в боте SETEVIK. Сначала пришли ему пароль."));$("nav").hidden=true}
