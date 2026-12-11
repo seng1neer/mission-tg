@@ -58,7 +58,7 @@ nav{position:fixed;z-index:3;left:0;right:0;bottom:0;display:flex;gap:8px;paddin
 nav button{flex:1 1 auto;min-height:48px;padding:0 6px;border:0;border-radius:4px;background:#3a4a5b;color:#fff;font:inherit;font-size:17px}
 nav button[aria-selected=true]{background:var(--label);color:var(--ink);font-weight:700}
 #toast{position:fixed;z-index:4;left:12px;right:12px;bottom:88px;max-width:536px;margin:auto;background:var(--ink);color:#fff;border-radius:4px;padding:13px;text-align:center}
-@media(max-width:480px){nav{gap:5px;padding-left:6px;padding-right:6px}nav button{font-size:14px;padding:0 2px}}
+@media(max-width:480px){nav{gap:5px;padding-left:6px;padding-right:6px}nav button{font-size:12px;padding:0 1px;min-width:0;letter-spacing:-.02em}}
 </style></head><body>
 <main id="main"><svg id="cables" aria-hidden="true"></svg>
 <div class="plate"><header><h1>SETEVIK</h1><small id="mode"></small></header><div class="jacks" id="jacks"></div></div>
@@ -125,7 +125,7 @@ function draw(lane){
   path(d,w,l.color);
   if(l.dn>0)path(d,Math.max(1.5,w/3),null,"pulse").style.animationDuration=(3-2.3*Math.sqrt(l.dn/max))+"s"})}
 function gearTab(v){
- fetch("tools.json?v=6").then(r=>r.json()).then(T=>{
+ fetch("tools.json?v=8").then(r=>r.json()).then(T=>{
   const form=(title,kids,label,fn)=>{const f=el("form","",null,[el("div","name",title),...kids,button(label,()=>f.requestSubmit(),"b blue")]);f.onsubmit=e=>{e.preventDefault();fn()};v.append(f)};
   const field=(label,ph)=>{const c=el("input");c.placeholder=ph;c.autocomplete="off";c.autocapitalize="off";return [el("label","",label,[c]),c]};
   // посмотреть
@@ -167,10 +167,19 @@ function toolsTab(v){
   const r=subnet(t);f.querySelectorAll(".port").forEach(x=>x.remove());
   if(!r)return toast("Нужен адрес с маской, например 192.168.1.10/24");
   r.forEach(([a,b])=>f.append(el("div","port",null,[el("span","",a),el("span","",b)])))});
- fetch("tools.json?v=7").then(r=>r.json()).then(T=>{if(tab!=="Инструменты")return;
+ fetch("tools.json?v=8").then(r=>r.json()).then(T=>{if(tab!=="Инструменты")return;
   const part=(title,items)=>{v.append(el("div","name pad",title));const g=el("div","grid");v.append(g);
    items.forEach(([k,t,ph,label])=>ph?form(t,ph,label,x=>send({a:"tool",k,t:x})):g.append(button(t,()=>send({a:"tool",k}),"b")))};
   part("Для всех",T.tools.all);part("Только для хозяина",T.tools.owner);
+ }).catch(()=>v.append(el("div","locked","Не загрузилось. Проверь интернет и открой приложение снова.")))}
+function routerTab(v){
+ fetch("router.json?v=1").then(r=>r.json()).then(parts=>{if(tab!=="Роутер")return;
+  parts.forEach(([title,items])=>{v.append(el("div","name pad",title));const g=el("div","grid");v.append(g);
+   items.forEach(([k,t,ph,label])=>{
+    if(!ph)return g.append(button(t,()=>send({a:"rt",k}),"b"));
+    const c=el("input");c.placeholder=ph;c.setAttribute("aria-label",t);c.autocomplete="off";c.autocapitalize="off";
+    const f=el("form","",null,[el("div","name",t),c,button(label,()=>f.requestSubmit(),"b blue")]);
+    f.onsubmit=e=>{e.preventDefault();const x=c.value.trim();if(!x){c.focus();return toast("Например: "+ph)}send({a:"rt",k,t:x})};v.append(f)})});
  }).catch(()=>v.append(el("div","locked","Не загрузилось. Проверь интернет и открой приложение снова.")))}
 function helpTab(v){
  v.append(el("p","lead","Как подключить роутер к боту. Команды копируются нажатием."));
@@ -179,7 +188,7 @@ function helpTab(v){
   g.steps.forEach((s,i)=>{d.append(el("p","",(i+1)+". "+s.t));
    if(s.c){const c=el("pre","",s.c);c.tabIndex=0;c.onclick=()=>navigator.clipboard.writeText(s.c).then(()=>toast("Скопировано"),()=>toast("Выдели текст и скопируй вручную"));d.append(c)}});
   v.append(d)})).catch(()=>v.append(el("div","locked","Инструкции не загрузились. Проверь интернет или набери /connect в боте.")))}
-const TABS={"Сеть":netTab,"Оборудование":gearTab,"Инструменты":toolsTab,"Инструкции":helpTab};let tab="Сеть";
+const TABS={"Сеть":netTab,"Роутер":routerTab,"Оборудование":gearTab,"Инструменты":toolsTab,"Инструкции":helpTab};let tab="Сеть";
 function show(t){tab=t;$("view").replaceChildren();$("cables").replaceChildren();$("jacks").hidden=t!=="Сеть";TABS[t]($("view"));
  [...$("nav").children].forEach(b=>b.setAttribute("aria-selected",b.textContent===t))}
 if(!S){$("view").append(el("div","locked","Открой приложение кнопкой в боте SETEVIK. Сначала пришли ему пароль."));$("nav").hidden=true}
