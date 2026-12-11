@@ -125,9 +125,9 @@ function gearTab(v){
  fetch("tools.json?v=8").then(r=>r.json()).then(T=>{
   const form=(title,kids,label,fn)=>{const f=el("form","",null,[el("div","name",title),...kids,button(label,()=>f.requestSubmit(),"b blue")]);f.onsubmit=e=>{e.preventDefault();fn()};v.append(f)};
   const field=(label,ph)=>{const c=el("input");c.placeholder=ph;c.autocomplete="off";c.autocapitalize="off";return [el("label","",label,[c]),c]};
-  // посмотреть
-  v.append(el("div","name pad","Посмотреть на роутере"));
-  const g=el("div","grid");T.check.forEach(([k,t])=>g.append(button(t,()=>send({a:"check",k}),"b")));v.append(g);
+  // посмотреть: роутер хозяина видит только он
+  if(S.own){v.append(el("div","name pad","Посмотреть на роутере"));
+  const g=el("div","grid");T.check.forEach(([k,t])=>g.append(button(t,()=>send({a:"check",k}),"b")));v.append(g)}
   // настроить
   const what=el("select"),who=el("select"),box=el("div");let ins={};
   T.cfg.forEach((c,i)=>what.append(new Option(c.t,i)));["MikroTik","Cisco"].forEach(x=>who.append(new Option(x)));
@@ -167,7 +167,7 @@ function toolsTab(v){
  fetch("tools.json?v=8").then(r=>r.json()).then(T=>{if(tab!=="Инструменты")return;
   const part=(title,items)=>{v.append(el("div","name pad",title));const g=el("div","grid");v.append(g);
    items.forEach(([k,t,ph,label])=>ph?form(t,ph,label,x=>send({a:"tool",k,t:x})):g.append(button(t,()=>send({a:"tool",k}),"b")))};
-  part("Для всех",T.tools.all);part("Только для хозяина",T.tools.owner);
+  part(S.own?"Для всех":"Ещё",T.tools.all);if(S.own)part("Только для хозяина",T.tools.owner);
  }).catch(()=>v.append(el("div","locked","Не загрузилось. Проверь интернет и открой приложение снова.")))}
 function routerTab(v){
  fetch("router.json?v=1").then(r=>r.json()).then(parts=>{if(tab!=="Роутер")return;
@@ -179,11 +179,13 @@ function routerTab(v){
     f.onsubmit=e=>{e.preventDefault();const x=c.value.trim();if(!x){c.focus();return toast("Например: "+ph)}send({a:"rt",k,t:x})};v.append(f)})});
  }).catch(()=>v.append(el("div","locked","Не загрузилось. Проверь интернет и открой приложение снова.")))}
 const TABS={"Сеть":netTab,"Роутер":routerTab,"Оборудование":gearTab,"Инструменты":toolsTab};let tab="Сеть";
+// Гостю (вошёл по паролю, но не хозяин) показываем только то, что у него работает
+if(S&&!S.own){delete TABS["Сеть"];if(!S.adm)delete TABS["Роутер"];tab="Инструменты"}
 function show(t){tab=t;$("view").replaceChildren();$("cables").replaceChildren();$("jacks").hidden=t!=="Сеть";TABS[t]($("view"));
  [...$("nav").children].forEach(b=>b.setAttribute("aria-selected",b.textContent===t))}
 if(!S){$("view").append(el("div","locked","Открой приложение кнопкой в боте SETEVIK. Сначала пришли ему пароль."));$("nav").hidden=true}
 else{
- $("mode").textContent=S.err?"нет связи":"данные на "+S.t;
+ $("mode").textContent=!S.own?"":S.err?"нет связи":"данные на "+S.t;
  Object.keys(TABS).forEach(t=>$("nav").append(button(t,()=>show(t))));
  const q=new URLSearchParams(location.search);open=q.get("open");show(Object.keys(TABS)[q.get("tab")]||tab);
  addEventListener("resize",()=>{if(tab==="Сеть")show(tab)})}
