@@ -179,11 +179,11 @@ function routerTab(v){
     f.onsubmit=e=>{e.preventDefault();const x=c.value.trim();if(!x){c.focus();return toast("Например: "+ph)}send({a:"rt",k,t:x})};v.append(f)})});
  }).catch(()=>v.append(el("div","locked","Не загрузилось. Проверь интернет и открой приложение снова.")))}
 const TABS={"Сеть":netTab,"Роутер":routerTab,"Оборудование":gearTab,"Инструменты":toolsTab};let tab="Сеть";
-// Гостю (вошёл по паролю, но не хозяин) показываем только то, что у него работает
+// Гостю (подтверждён хозяином, но без полного доступа) показываем только то, что у него работает
 if(S&&!S.own){delete TABS["Сеть"];if(!S.adm)delete TABS["Роутер"];tab="Инструменты"}
 function show(t){tab=t;$("view").replaceChildren();$("cables").replaceChildren();$("jacks").hidden=t!=="Сеть";TABS[t]($("view"));
  [...$("nav").children].forEach(b=>b.setAttribute("aria-selected",b.textContent===t))}
-if(!S){$("view").append(el("div","locked","Открой приложение кнопкой в боте SETEVIK. Сначала пришли ему пароль."));$("nav").hidden=true}
+if(!S){$("view").append(el("div","locked","Открой приложение кнопкой в боте SETEVIK. Сначала дождись, пока хозяин подтвердит доступ."));$("nav").hidden=true}
 else{
  $("mode").textContent=!S.own?"":S.err?"нет связи":"данные на "+S.t;
  Object.keys(TABS).forEach(t=>$("nav").append(button(t,()=>show(t))));
